@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raju Dhaba Menu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#fff8ee;color:#2b1a10;padding-bottom:110px}
+header{background:#9b2d12;color:#fff;text-align:center;padding:24px 16px}
+h1{margin:0 0 6px;font-size:28px}
+main{max-width:480px;margin:auto;padding:16px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #ecdcc8;border-radius:12px;padding:16px;margin-bottom:12px}
+.name{font-weight:600;font-size:17px}
+.price{margin-top:4px;color:#9b2d12}
+button{font:inherit;font-weight:700;border-radius:8px;cursor:pointer}
+.add,.step button{border:2px solid #9b2d12;background:#fff;color:#9b2d12;min-height:40px;min-width:40px}
+.add{padding:0 22px}
+.step{display:flex;align-items:center;gap:10px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ecdcc8;padding:12px 16px}
+#order{display:block;width:100%;max-width:448px;margin:auto;border:0;background:#0b7a3b;color:#fff;padding:14px}
+#order:disabled{background:#999}
+</style>
+</head>
+<body>
+<header><h1>Raju Dhaba</h1><div id="table"></div></header>
+<main id="menu"></main>
+<footer><button id="order" disabled></button></footer>
+<script>
+// Add more dishes here
+const MENU = [
+  { name: "Chicken Biryani", price: 110 }
+];
+const PHONE = "919907701618"; // 91 = India
+let table = (new URLSearchParams(location.search).get("table") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 6);
+const qty = MENU.map(() => 0);
+const $ = id => document.getElementById(id);
+
+function render() {
+  $("table").textContent = table ? "Table " + table : "";
+  $("menu").innerHTML = MENU.map((m, i) => `
+    <div class="item">
+      <div><div class="name">${m.name}</div><div class="price">₹${m.price}</div></div>
+      ${qty[i]
+        ? `<div class="step"><button data-i="${i}" data-d="-1" aria-label="Remove one">−</button><b>${qty[i]}</b><button data-i="${i}" data-d="1" aria-label="Add one">+</button></div>`
+        : `<button class="add" data-i="${i}" data-d="1">ADD</button>`}
+    </div>`).join("");
+  const total = MENU.reduce((s, m, i) => s + m.price * qty[i], 0);
+  $("order").disabled = !total;
+  $("order").textContent = "Order on WhatsApp" + (total ? " • ₹" + total : "");
+}
+
+$("menu").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  qty[b.dataset.i] += Number(b.dataset.d);
+  render();
+});
+
+$("order").addEventListener("click", () => {
+  if (!table) {
+    table = (prompt("Enter your table number") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 6);
+    if (!table) return;
+    render();
+  }
+  let total = 0;
+  const lines = MENU.flatMap((m, i) => {
+    if (!qty[i]) return [];
+    total += m.price * qty[i];
+    return [`${qty[i]} x ${m.name} = ₹${m.price * qty[i]}`];
+  });
+  const text = ["New order - Raju Dhaba", "Table: " + table, ...lines, "Total: ₹" + total].join("\n");
+  location.href = `https://wa.me/${PHONE}?text=${encodeURIComponent(text)}`;
+});
+
+render();
+</script>
+</body>
+</html>
